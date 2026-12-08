@@ -12,7 +12,9 @@ public interface IBookService
 
     Task<BookMutationResult> CreateAsync(CreateBookRequest request, CancellationToken ct = default);
 
+    /// <summary>Blocked while the book is checked out — no changes at all, even unchanged values.</summary>
     Task<BookMutationResult> UpdateAsync(int id, UpdateBookRequest request, CancellationToken ct = default);
 
-    Task<bool> DeleteAsync(int id, CancellationToken ct = default);
+    /// <summary>Soft-deletes the book. Blocked while the book is checked out.</summary>
+    Task<BookDeleteStatus> DeleteAsync(int id, CancellationToken ct = default);
 }

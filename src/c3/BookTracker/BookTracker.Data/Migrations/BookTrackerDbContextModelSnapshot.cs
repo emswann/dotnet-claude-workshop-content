@@ -153,6 +153,39 @@ namespace BookTracker.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BookTracker.Core.Entities.ReadingProgress", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("BookId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CurrentPage")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly?>("EndedOn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("StartedOn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ReadingProgress_BookId_Open")
+                        .HasFilter("\"Status\" IN ('WantToRead', 'Reading')");
+
+                    b.ToTable("ReadingProgress");
+                });
+
             modelBuilder.Entity("BookTracker.Core.Entities.Review", b =>
                 {
                     b.Property<int>("Id")
@@ -241,6 +274,17 @@ namespace BookTracker.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Author");
+                });
+
+            modelBuilder.Entity("BookTracker.Core.Entities.ReadingProgress", b =>
+                {
+                    b.HasOne("BookTracker.Core.Entities.Book", "Book")
+                        .WithMany()
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Book");
                 });
 
             modelBuilder.Entity("BookTracker.Core.Entities.Review", b =>

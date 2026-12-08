@@ -34,7 +34,7 @@ public static class BookEndpoints
             };
         });
 
-        group.MapPut("/{id:int}", async Task<Results<Ok<BookDto>, NotFound, ValidationProblem>> (
+        group.MapPut("/{id:int}", async Task<Results<Ok<BookDto>, NotFound, ProblemHttpResult, ValidationProblem>> (
             int id, UpdateBookRequest request, IBookService service, CancellationToken ct) =>
         {
             var result = await service.UpdateAsync(id, request, ct);
@@ -42,19 +42,31 @@ public static class BookEndpoints
             {
                 BookMutationStatus.Success => TypedResults.Ok(result.Book!),
                 BookMutationStatus.BookNotFound => TypedResults.NotFound(),
+                BookMutationStatus.CheckedOut => CheckedOutProblem(id, "updated"),
                 _ => AuthorNotFoundProblem(request.AuthorId),
             };
         });
 
-        group.MapDelete("/{id:int}", async Task<Results<NoContent, NotFound>> (
+        group.MapDelete("/{id:int}", async Task<Results<NoContent, NotFound, ProblemHttpResult>> (
             int id, IBookService service, CancellationToken ct) =>
         {
-            var deleted = await service.DeleteAsync(id, ct);
-            return deleted ? TypedResults.NoContent() : TypedResults.NotFound();
+            var status = await service.DeleteAsync(id, ct);
+            return status switch
+            {
+                BookDeleteStatus.Deleted => TypedResults.NoContent(),
+                BookDeleteStatus.CheckedOut => CheckedOutProblem(id, "deleted"),
+                _ => TypedResults.NotFound(),
+            };
         });
 
         return app;
     }
+
+    private static ProblemHttpResult CheckedOutProblem(int id, string action) =>
+        TypedResults.Problem(
+            statusCode: StatusCodes.Status409Conflict,
+            title: "Book is checked out",
+            detail: $"Book {id} cannot be {action} while it is checked out.");
 
     private static ValidationProblem AuthorNotFoundProblem(int authorId) =>
         TypedResults.ValidationProblem(new Dictionary<string, string[]>

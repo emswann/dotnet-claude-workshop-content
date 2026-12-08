@@ -33,7 +33,7 @@ public sealed class SoftDeleteTests : IDisposable
     [Fact]
     public async Task DeleteBook_HidesItFromGetAndList_ButKeepsTheRow()
     {
-        Assert.True(await BookService().DeleteAsync(1));
+        Assert.Equal(BookDeleteStatus.Deleted, await BookService().DeleteAsync(1));
 
         Assert.Null(await BookService().GetByIdAsync(1));
         Assert.DoesNotContain(await BookService().GetAllAsync(), b => b.Id == 1);
@@ -46,8 +46,8 @@ public sealed class SoftDeleteTests : IDisposable
     [Fact]
     public async Task DeleteBook_Twice_SecondReturnsNotFound()
     {
-        Assert.True(await BookService().DeleteAsync(1));
-        Assert.False(await BookService().DeleteAsync(1));
+        Assert.Equal(BookDeleteStatus.Deleted, await BookService().DeleteAsync(1));
+        Assert.Equal(BookDeleteStatus.NotFound, await BookService().DeleteAsync(1));
     }
 
     [Fact]
@@ -135,7 +135,8 @@ public sealed class SoftDeleteTests : IDisposable
     private BookService BookService()
     {
         var db = NewContext();
-        return new BookService(new BookRepository(db, _clock), new AuthorRepository(db, _clock));
+        return new BookService(
+            new BookRepository(db, _clock), new AuthorRepository(db, _clock), new ReadingProgressRepository(db), _clock);
     }
 
     private AuthorService AuthorService() => new(new AuthorRepository(NewContext(), _clock));

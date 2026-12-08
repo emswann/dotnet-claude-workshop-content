@@ -1,3 +1,4 @@
+using BookTracker.Core.Domain;
 using BookTracker.Core.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,6 +16,8 @@ public class BookTrackerDbContext : DbContext
     public DbSet<Book> Books => Set<Book>();
 
     public DbSet<Review> Reviews => Set<Review>();
+
+    public DbSet<ReadingProgress> ReadingProgress => Set<ReadingProgress>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -55,6 +58,27 @@ public class BookTrackerDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade);
 
             // Hide reviews of soft-deleted books, consistent with Book's filter.
+            entity.HasQueryFilter(r => r.Book!.DeletedAt == null);
+        });
+
+        modelBuilder.Entity<ReadingProgress>(entity =>
+        {
+            entity.HasKey(r => r.Id);
+            entity.Property(r => r.Status).HasConversion<string>().HasMaxLength(20);
+
+            // History must survive: books are soft-deleted, and a hard delete must not wipe readings.
+            entity.HasOne(r => r.Book)
+                .WithMany()
+                .HasForeignKey(r => r.BookId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // At most one open reading (checkout) per book; closed readings are unlimited history.
+            entity.HasIndex(r => r.BookId)
+                .IsUnique()
+                .HasFilter($"\"Status\" IN ('{nameof(ReadingStatus.WantToRead)}', '{nameof(ReadingStatus.Reading)}')")
+                .HasDatabaseName("IX_ReadingProgress_BookId_Open");
+
+            // Hide readings of soft-deleted books, consistent with Book's filter.
             entity.HasQueryFilter(r => r.Book!.DeletedAt == null);
         });
 
