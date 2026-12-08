@@ -20,4 +20,7 @@ public class Book
     public string? Genre { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
+
+    /// <summary>When the book was soft-deleted; <c>null</c> while active. Deleted books are hidden from all queries.</summary>
+    public DateTimeOffset? DeletedAt { get; set; }
 }

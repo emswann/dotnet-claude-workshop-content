@@ -7,10 +7,12 @@ namespace BookTracker.Data.Repositories;
 public class BookRepository : IBookRepository
 {
     private readonly BookTrackerDbContext _context;
+    private readonly TimeProvider _clock;
 
-    public BookRepository(BookTrackerDbContext context)
+    public BookRepository(BookTrackerDbContext context, TimeProvider clock)
     {
         _context = context;
+        _clock = clock;
     }
 
     public async Task<IReadOnlyList<Book>> GetAllAsync(CancellationToken ct = default)
@@ -38,6 +40,7 @@ public class BookRepository : IBookRepository
         return true;
     }
 
+    /// <summary>Soft delete: stamps <c>DeletedAt</c>; the row is kept. Returns false if missing or already deleted.</summary>
     public async Task<bool> DeleteAsync(int id, CancellationToken ct = default)
     {
         var book = await _context.Books.FindAsync([id], ct);
@@ -46,7 +49,7 @@ public class BookRepository : IBookRepository
             return false;
         }
 
-        _context.Books.Remove(book);
+        book.DeletedAt = _clock.GetUtcNow();
         await _context.SaveChangesAsync(ct);
         return true;
     }

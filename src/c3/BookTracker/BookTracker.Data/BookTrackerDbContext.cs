@@ -22,6 +22,9 @@ public class BookTrackerDbContext : DbContext
         {
             entity.HasKey(a => a.Id);
             entity.Property(a => a.Name).IsRequired().HasMaxLength(300);
+
+            // Soft delete: deleted authors are invisible to normal queries.
+            entity.HasQueryFilter(a => a.DeletedAt == null);
         });
 
         modelBuilder.Entity<Book>(entity =>
@@ -35,6 +38,9 @@ public class BookTrackerDbContext : DbContext
                 .WithMany(a => a.Books)
                 .HasForeignKey(b => b.AuthorId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            // Soft delete: deleted books are invisible to normal queries.
+            entity.HasQueryFilter(b => b.DeletedAt == null);
         });
 
         modelBuilder.Entity<Review>(entity =>
@@ -47,6 +53,9 @@ public class BookTrackerDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(r => r.BookId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            // Hide reviews of soft-deleted books, consistent with Book's filter.
+            entity.HasQueryFilter(r => r.Book!.DeletedAt == null);
         });
 
         modelBuilder.Entity<Author>().HasData(SeedData.Authors);
