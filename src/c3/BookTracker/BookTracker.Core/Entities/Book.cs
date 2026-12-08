@@ -1,7 +1,7 @@
 namespace BookTracker.Core.Entities;
 
 /// <summary>
-/// A book in the catalog. Reading-progress tracking is added in a later lab.
+/// A book in the catalog. Its readings (checkouts) are tracked in <see cref="ReadingProgress"/>.
 /// </summary>
 public class Book
 {

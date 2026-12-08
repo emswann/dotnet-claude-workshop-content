@@ -75,7 +75,7 @@ Re-reading a book creates a **new** row — closed rows are never reopened.
 **Checked-out rules (book endpoints).** While a book is checked out:
 - No updates to the book at all (`PUT /api/books/{id}` → `409`), even if nothing would change.
 - The book cannot be deleted (`DELETE /api/books/{id}` → `409`).
-- Implemented in `BookService` via a repository query (`HasOpenReadingAsync(bookId)`); add a
+- Implemented in `BookService` via a repository query (`IReadingProgressRepository.HasOpenAsync(bookId)`); add a
   `CheckedOut` outcome to `BookMutationResult` and replace `DeleteAsync`'s `bool` with a delete-status
   enum (following `AuthorDeleteStatus`).
 
