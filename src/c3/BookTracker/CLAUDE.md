@@ -25,8 +25,9 @@ dotnet ef database update      --project BookTracker.Data --startup-project Book
 
 Four projects, with a deliberate dependency direction:
 
-- **BookTracker.Core** — entities, DTOs, service interfaces, domain logic. Depends on nothing.
-- **BookTracker.Data** — EF Core `DbContext`, migrations, seed, service implementations. → Core.
+- **BookTracker.Core** — entities, DTOs, repository interfaces, services (interfaces and
+  implementations), domain logic. Depends on nothing.
+- **BookTracker.Data** — EF Core `DbContext`, migrations, seed, repository implementations. → Core.
 - **BookTracker.Api** — Minimal API endpoints, DI, request/response mapping. → Core, Data.
 - **BookTracker.Tests** — xUnit. → all of the above.
 
