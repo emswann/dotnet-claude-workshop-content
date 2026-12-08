@@ -9,5 +9,8 @@ public class Author
 
     public string Name { get; set; } = string.Empty;
 
+    /// <summary>When the author was soft-deleted; <c>null</c> while active. Deleted authors are hidden from all queries.</summary>
+    public DateTimeOffset? DeletedAt { get; set; }
+
     public ICollection<Book> Books { get; set; } = new List<Book>();
 }

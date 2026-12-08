@@ -25,8 +25,9 @@ dotnet ef database update      --project BookTracker.Data --startup-project Book
 
 Four projects, with a deliberate dependency direction:
 
-- **BookTracker.Core** — entities, DTOs, service interfaces, domain logic. Depends on nothing.
-- **BookTracker.Data** — EF Core `DbContext`, migrations, seed, service implementations. → Core.
+- **BookTracker.Core** — entities, DTOs, repository interfaces, services (interfaces and
+  implementations), domain logic. Depends on nothing.
+- **BookTracker.Data** — EF Core `DbContext`, migrations, seed, repository implementations. → Core.
 - **BookTracker.Api** — Minimal API endpoints, DI, request/response mapping. → Core, Data.
 - **BookTracker.Tests** — xUnit. → all of the above.
 
@@ -37,6 +38,15 @@ Endpoints are grouped under `BookTracker.Api/Endpoints/`. Data access lives in
 
 Path-scoped conventions live in `.claude/rules/` (loaded automatically when Claude works in the
 matching files): `api-endpoints.md`, `data-access.md`.
+
+## Conventions in code
+
+- **Time:** never read the system clock directly (`DateTime.UtcNow`, `DateTimeOffset.UtcNow`, etc.).
+  Inject `TimeProvider` (registered as `TimeProvider.System`) and call `GetUtcNow()`; tests pass a
+  fake clock. Dates use UTC.
+- **Deletes are soft:** `Book` and `Author` are never removed — `DeleteAsync` sets `DeletedAt`, and
+  global query filters in `BookTrackerDbContext` hide deleted rows. Don't call `Remove()` on them, and
+  give new entities that belong to a book a matching filter. See `specs/soft-delete.md`.
 
 ## Notes
 

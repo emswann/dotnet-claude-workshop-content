@@ -7,6 +7,16 @@ public enum BookMutationStatus
     Success,
     BookNotFound,
     AuthorNotFound,
+    /// <summary>The book has an open reading and cannot be changed until it is returned or completed.</summary>
+    CheckedOut,
+}
+
+public enum BookDeleteStatus
+{
+    Deleted,
+    NotFound,
+    /// <summary>The book has an open reading and cannot be deleted until it is returned or completed.</summary>
+    CheckedOut,
 }
 
 /// <summary>
@@ -20,4 +30,6 @@ public readonly record struct BookMutationResult(BookMutationStatus Status, Book
     public static BookMutationResult BookNotFound() => new(BookMutationStatus.BookNotFound, null);
 
     public static BookMutationResult AuthorNotFound() => new(BookMutationStatus.AuthorNotFound, null);
+
+    public static BookMutationResult CheckedOut() => new(BookMutationStatus.CheckedOut, null);
 }

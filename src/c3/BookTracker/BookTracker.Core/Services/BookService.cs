@@ -8,29 +8,34 @@ public class BookService : IBookService
 {
     private readonly IBookRepository _books;
     private readonly IAuthorRepository _authors;
+    private readonly IReadingProgressRepository _readings;
+    private readonly TimeProvider _clock;
 
-    public BookService(IBookRepository books, IAuthorRepository authors)
+    public BookService(
+        IBookRepository books, IAuthorRepository authors, IReadingProgressRepository readings, TimeProvider clock)
     {
         _books = books;
         _authors = authors;
+        _readings = readings;
+        _clock = clock;
     }
 
     public async Task<IReadOnlyList<BookDto>> GetAllAsync(CancellationToken ct = default)
     {
         var books = await _books.GetAllAsync(ct);
-        return books.Select(ToDto).ToList();
+        return books.Select(b => b.ToDto()).ToList();
     }
 
     public async Task<BookDto?> GetByIdAsync(int id, CancellationToken ct = default)
     {
         var book = await _books.GetByIdAsync(id, ct);
-        return book is null ? null : ToDto(book);
+        return book is null ? null : book.ToDto();
     }
 
     public async Task<IReadOnlyList<BookDto>> SearchAsync(string term, CancellationToken ct = default)
     {
         var books = await _books.SearchByTitleAsync(term, ct);
-        return books.Select(ToDto).ToList();
+        return books.Select(b => b.ToDto()).ToList();
     }
 
     public async Task<BookMutationResult> CreateAsync(CreateBookRequest request, CancellationToken ct = default)
@@ -49,11 +54,11 @@ public class BookService : IBookService
             Isbn = request.Isbn,
             TotalPages = request.TotalPages,
             Genre = request.Genre,
-            CreatedAt = DateTimeOffset.UtcNow,
+            CreatedAt = _clock.GetUtcNow(),
         };
 
         await _books.AddAsync(book, ct);
-        return BookMutationResult.Ok(ToDto(book));
+        return BookMutationResult.Ok(book.ToDto());
     }
 
     public async Task<BookMutationResult> UpdateAsync(int id, UpdateBookRequest request, CancellationToken ct = default)
@@ -62,6 +67,11 @@ public class BookService : IBookService
         if (book is null)
         {
             return BookMutationResult.BookNotFound();
+        }
+
+        if (await _readings.HasOpenAsync(id, ct))
+        {
+            return BookMutationResult.CheckedOut();
         }
 
         var author = await _authors.GetByIdAsync(request.AuthorId, ct);
@@ -78,18 +88,22 @@ public class BookService : IBookService
         book.Genre = request.Genre;
 
         await _books.UpdateAsync(book, ct);
-        return BookMutationResult.Ok(ToDto(book));
+        return BookMutationResult.Ok(book.ToDto());
     }
 
-    public Task<bool> DeleteAsync(int id, CancellationToken ct = default)
-        => _books.DeleteAsync(id, ct);
+    public async Task<BookDeleteStatus> DeleteAsync(int id, CancellationToken ct = default)
+    {
+        if (await _books.GetByIdAsync(id, ct) is null)
+        {
+            return BookDeleteStatus.NotFound;
+        }
 
-    private static BookDto ToDto(Book book) => new(
-        book.Id,
-        book.Title,
-        new AuthorDto(book.Author!.Id, book.Author.Name),
-        book.Isbn,
-        book.TotalPages,
-        book.Genre,
-        book.CreatedAt);
+        if (await _readings.HasOpenAsync(id, ct))
+        {
+            return BookDeleteStatus.CheckedOut;
+        }
+
+        return await _books.DeleteAsync(id, ct) ? BookDeleteStatus.Deleted : BookDeleteStatus.NotFound;
+    }
+
 }

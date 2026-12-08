@@ -1,7 +1,7 @@
 namespace BookTracker.Core.Entities;
 
 /// <summary>
-/// A book in the catalog. Reading-progress tracking is added in a later lab.
+/// A book in the catalog. Its readings (checkouts) are tracked in <see cref="ReadingProgress"/>.
 /// </summary>
 public class Book
 {
@@ -20,4 +20,7 @@ public class Book
     public string? Genre { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
+
+    /// <summary>When the book was soft-deleted; <c>null</c> while active. Deleted books are hidden from all queries.</summary>
+    public DateTimeOffset? DeletedAt { get; set; }
 }

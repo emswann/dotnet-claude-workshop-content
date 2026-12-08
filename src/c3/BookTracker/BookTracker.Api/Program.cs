@@ -12,6 +12,7 @@ builder.Services.AddBookTrackerData(connectionString);
 builder.Services.AddScoped<IBookService, BookService>();
 builder.Services.AddScoped<IAuthorService, AuthorService>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
+builder.Services.AddScoped<IReadingProgressService, ReadingProgressService>();
 
 var app = builder.Build();
 
@@ -26,6 +27,7 @@ app.MapGet("/", () => "BookTracker API");
 app.MapBookEndpoints();
 app.MapAuthorEndpoints();
 app.MapReviewsEndpoints();
+app.MapReadingProgressEndpoints();
 
 app.Run();
 
